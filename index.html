@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acreditación de Ingreso - Planta Huachipato</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        huachipato: {
+                            blue: '#0033a0',
+                            dark: '#001b5e',
+                            red: '#e3000f',
+                            gray: '#f3f4f6',
+                            text: '#374151'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Personalización de barra de desplazamiento */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #0033a0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #001b5e; }
+        
+        .radio-custom:checked + label {
+            background-color: #eff6ff;
+            border-color: #0033a0;
+        }
+        .radio-custom:checked + label .radio-circle {
+            border-color: #0033a0;
+        }
+        .radio-custom:checked + label .radio-circle::after {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="text-huachipato-text min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-md border-b-4 border-huachipato-red sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <img src="https://res.cloudinary.com/dway4iqeh/image/upload/v1773364564/OIP_ngwuax.jpg" alt="Logo Huachipato" class="h-12 object-contain">
+                <div class="hidden sm:block h-8 w-px bg-gray-300"></div>
+                <h1 class="hidden sm:block text-xl font-bold text-huachipato-dark">Plataforma de Acreditación</h1>
+            </div>
+            <div id="user-badge" class="hidden flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-full border border-gray-200">
+                <svg class="w-5 h-5 text-huachipato-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                <span id="badge-name" class="text-sm font-semibold truncate max-w-[150px]"></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6" id="app-container">
+        <!-- El contenido se inyectará aquí vía JavaScript -->
+    </main>
+
+    <footer class="bg-huachipato-dark text-white text-center py-4 text-sm mt-auto">
+        <p>&copy; <span id="current-year"></span> Compañía Siderúrgica Huachipato. Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <svg id="toast-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"></svg>
+        <span id="toast-msg">Mensaje</span>
+    </div>
+
+    <script>
+        // Configuración de EmailJS (Reemplazar con tus credenciales reales)
+        const EMAILJS_CONFIG = {
+            PUBLIC_KEY: 'TU_PUBLIC_KEY',       // Ej: 'user_Xyz123...'
+            SERVICE_ID: 'TU_SERVICE_ID',       // Ej: 'service_abc123'
+            TEMPLATE_ID: 'TU_TEMPLATE_ID'      // Ej: 'template_xyz123'
+        };
+
+        // Base de datos de preguntas (Estructura JSON requerida)
+        const quizData = [
+            {
+                id: 1,
+                question: "¿Cuál es el Equipo de Protección Personal (EPP) básico y obligatorio para transitar por la planta Huachipato?",
+                options: [
+                    "Solo casco y lentes de seguridad.",
+                    "Casco, lentes de seguridad, zapatos de seguridad, chaleco reflectante y protección auditiva.",
+                    "Ropa de trabajo estándar sin requisitos adicionales.",
+                    "Guantes y mascarilla obligatoria en toda la planta."
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 2,
+                question: "En caso de escuchar la sirena de emergencia general, usted debe:",
+                options: [
+                    "Correr inmediatamente a buscar a su supervisor.",
+                    "Terminar su labor actual y luego retirarse.",
+                    "Detener sus labores, apagar equipos y dirigirse a la Zona de Seguridad más cercana.",
+                    "Evacuar en su vehículo particular lo más rápido posible."
+                ],
+                correctAnswer: 2
+            },
+            {
+                id: 3,
+                question: "¿Cuál es la velocidad máxima permitida para vehículos livianos dentro de las instalaciones de la planta?",
+                options: ["20 km/h", "30 km/h", "40 km/h", "50 km/h"],
+                correctAnswer: 1
+            },
+            {
+                id: 4,
+                question: "Al cruzar vías férreas dentro de la planta, es obligatorio:",
+                options: [
+                    "Cruzar rápido si no se ve el tren.",
+                    "Detenerse, mirar a ambos lados (Pare, Mire y Escuche) y cruzar solo por pasos habilitados.",
+                    "Avisar por radio antes de cruzar.",
+                    "Cruzar por cualquier lugar siempre que el tren esté lejos."
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 5,
+                question: "Respecto al consumo de alcohol y drogas, la política de Huachipato establece:",
+                options: [
+                    "Se permite el consumo moderado fuera del horario de colación.",
+                    "Solo se prohíben las drogas ilícitas, el alcohol es permitido en bajas dosis.",
+                    "Tolerancia Cero. Está estrictamente prohibido el ingreso bajo sus efectos y su consumo al interior.",
+                    "Está prohibido solo para personal que opera maquinaria pesada."
+                ],
+                correctAnswer: 2
+            },
+            {
+                id: 6,
+                question: "¿Qué acción es obligatoria antes de intervenir un equipo eléctrico o mecánico?",
+                options: [
+                    "Avisar a los compañeros que están cerca.",
+                    "Aplicar el procedimiento de Bloqueo de Energías (LOTOTO) con candado y tarjeta personal.",
+                    "Desenchufar el equipo rápidamente.",
+                    "Poner un letrero de 'Cuidado' cerca del equipo."
+                ],
+                correctAnswer: 1
+            },
+            {
+                id: 7,
+                question: "Si usted sufre un incidente o cuasi accidente (por muy leve que sea), ¿Qué debe hacer?",
+                options: [
+                    "Reportarlo inmediatamente a su jefatura directa o prevencionista.",
+                    "Ir a la enfermería al final del turno.",
+                    "Resolverlo por su cuenta si no hay lesiones visibles.",
+                    "Esperar a ver si el dolor aumenta para reportarlo."
+                ],
+                correctAnswer: 0
+            },
+            {
+                id: 8,
+                question: "El uso del teléfono celular está permitido:",
+                options: [
+                    "En cualquier momento siempre que se use manos libres.",
+                    "Mientras se camina, pero no mientras se conduce.",
+                    "Solo en zonas administrativas, áreas de descanso seguras, o estando completamente detenido en un área segura.",
+                    "Cerca de las grúas horquillas en movimiento para comunicarse con el operador."
+                ],
+                correctAnswer: 2
+            },
+            {
+                id: 9,
+                question: "¿Cómo se deben clasificar y disponer los residuos generados en planta?",
+                options: [
+                    "Todos en el mismo contenedor para que la empresa de aseo los separe.",
+                    "Solo se separa el cartón del plástico, el resto va junto.",
+                    "De acuerdo al código de colores establecido, separando peligrosos, domésticos, industriales y reciclables.",
+                    "Los residuos peligrosos se pueden botar en cualquier basurero industrial."
+                ],
+                correctAnswer: 2
+            },
+            {
+                id: 10,
+                question: "Para realizar trabajos en altura física (superior a 1.8 metros), es requisito excluyente:",
+                options: [
+                    "Estar acompañado por otra persona.",
+                    "Contar con examen de altura física al día, arnés de seguridad con doble cabo y Permiso de Trabajo Seguro (PTS).",
+                    "Avisar al supervisor de turno.",
+                    "Usar una escalera metálica afirmada por un compañero."
+                ],
+                correctAnswer: 1
+            }
+        ];
+
+        // Estado Global de la App
+        const AppState = {
+            user: { nombre: '', rut: '' },
+            currentQuestionIndex: 0,
+            answers: new Array(quizData.length).fill(null),
+            score: 0,
+            videoMaxTimeWatched: 0,
+            videoCompleted: false
+        };
+
+        const DB_KEY = 'huachipato_acreditaciones';
+
+        
+        // Inicializar EmailJS
+        (function() {
+            try {
+                emailjs.init(EMAILJS_CONFIG.PUBLIC_KEY);
+            } catch (e) {
+                console.warn("EmailJS no inicializado. Se requiere Public Key válida.");
+            }
+        })();
+
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-msg');
+            const icon = document.getElementById('toast-icon');
+            
+            msg.textContent = message;
+            if (type === 'error') {
+                toast.classList.replace('bg-gray-800', 'bg-huachipato-red');
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+            } else {
+                toast.classList.replace('bg-huachipato-red', 'bg-gray-800');
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 4000);
+        }
+
+        // Validador de RUT Chileno
+        function checkRut(rut) {
+            let valor = rut.replace(/\./g, '').replace(/\-/g, '').trim().toUpperCase();
+            if (valor.length < 2) return false;
+            
+            let cuerpo = valor.slice(0, -1);
+            let dv = valor.slice(-1);
+            
+            if (!cuerpo.match(/^[0-9]+$/)) return false;
+            
+            let suma = 0;
+            let multiplo = 2;
+            
+            for (let i = 1; i <= cuerpo.length; i++) {
+                let index = multiplo * valor.charAt(cuerpo.length - i);
+                suma = suma + index;
+                if (multiplo < 7) { multiplo = multiplo + 1; } else { multiplo = 2; }
+            }
+            
+            let dvEsperado = 11 - (suma % 11);
+            dv = (dv == 'K') ? 10 : dv;
+            dv = (dv == 0) ? 11 : dv;
+            
+            if (dvEsperado != dv) { return false; }
+            return true;
+        }
+
+        function formatRut(rut) {
+            let actual = rut.replace(/^0+/, "");
+            if (actual != '' && actual.length > 1) {
+                let sinPuntos = actual.replace(/\./g, "");
+                let actualLimpio = sinPuntos.replace(/-/g, "");
+                let inicio = actualLimpio.substring(0, actualLimpio.length - 1);
+                let rutPuntos = "";
+                let i = 0;
+                let j = 1;
+                for (i = inicio.length - 1; i >= 0; i--) {
+                    let letra = inicio.charAt(i);
+                    rutPuntos = letra + rutPuntos;
+                    if (j % 3 == 0 && j <= inicio.length - 1) {
+                        rutPuntos = "." + rutPuntos;
+                    }
+                    j++;
+                }
+                let dv = actualLimpio.substring(actualLimpio.length - 1);
+                rutPuntos = rutPuntos + "-" + dv;
+                return rutPuntos.toUpperCase();
+            }
+            return actual;
+        }
+
+        // Control de Persistencia y regla 24h
+        function getAttempts() {
+            const data = localStorage.getItem(DB_KEY);
+            return data ? JSON.parse(data) : [];
+        }
+
+        function canUserAttempt(rut) {
+            const attempts = getAttempts();
+            const userAttempts = attempts.filter(a => a.rut === rut);
+            
+            if (userAttempts.length === 0) return { allowed: true };
+
+            // Obtener el último intento
+            const lastAttempt = userAttempts.sort((a, b) => b.timestamp - a.timestamp)[0];
+            const now = Date.now();
+            const hoursPassed = (now - lastAttempt.timestamp) / (1000 * 60 * 60);
+
+            if (hoursPassed < 24) {
+                const hoursRemaining = Math.ceil(24 - hoursPassed);
+                return { 
+                    allowed: false, 
+                    message: `Ya has realizado la inducción. Por normativa, debes esperar ${hoursRemaining} hora(s) para intentarlo nuevamente.`
+                };
+            }
+            return { allowed: true };
+        }
+
+        function saveAttempt(data) {
+            const attempts = getAttempts();
+            attempts.push({
+                ...data,
+                timestamp: Date.now(),
+                dateStr: new Date().toLocaleString('es-CL')
+            });
+            localStorage.setItem(DB_KEY, JSON.stringify(attempts));
+        }
+
+        const container = document.getElementById('app-container');
+
+        function renderLogin() {
+            container.innerHTML = `
+                <div class="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden fade-in">
+                    <div class="bg-huachipato-dark h-2 w-full"></div>
+                    <div class="p-8">
+                        <h2 class="text-2xl font-bold text-center text-huachipato-dark mb-2">Ingreso a Inducción</h2>
+                        <p class="text-center text-gray-500 mb-8 text-sm">Ingrese sus datos para comenzar la capacitación de seguridad.</p>
+                        
+                        <form id="login-form" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Nombre Completo</label>
+                                <input type="text" id="input-name" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-huachipato-blue focus:border-huachipato-blue transition-colors" placeholder="Ej: Juan Pérez González">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">RUT</label>
+                                <input type="text" id="input-rut" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-huachipato-blue focus:border-huachipato-blue transition-colors" placeholder="12.345.678-9" oninput="this.value = formatRut(this.value)">
+                            </div>
+                            <button type="submit" class="w-full bg-huachipato-blue hover:bg-huachipato-dark text-white font-bold py-3 px-4 rounded-lg transition-colors mt-4 flex justify-center items-center gap-2">
+                                Iniciar Inducción
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const name = document.getElementById('input-name').value.trim();
+                const rut = document.getElementById('input-rut').value.trim();
+
+                if (name.length < 3) {
+                    showToast('Por favor ingrese su nombre completo', 'error');
+                    return;
+                }
+
+                if (!checkRut(rut)) {
+                    showToast('RUT inválido. Verifique el formato', 'error');
+                    return;
+                }
+
+                const check = canUserAttempt(rut);
+                if (!check.allowed) {
+                    showToast(check.message, 'error');
+                    return;
+                }
+
+                // Guardar en estado global y avanzar
+                AppState.user = { nombre: name, rut: rut };
+                
+                // Actualizar UI del header
+                document.getElementById('user-badge').classList.remove('hidden');
+                document.getElementById('badge-name').textContent = name.split(' ')[0]; // Primer nombre
+
+                renderVideo();
+            });
+        }
+
+        function renderVideo() {
+            container.innerHTML = `
+                <div class="w-full max-w-4xl bg-white rounded-xl shadow-xl overflow-hidden fade-in">
+                    <div class="p-6 md:p-8">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="bg-blue-100 p-2 rounded-lg text-huachipato-blue">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <h2 class="text-2xl font-bold text-huachipato-dark">Video de Inducción</h2>
+                        </div>
+                        
+                        <div class="bg-gray-900 rounded-lg overflow-hidden relative shadow-inner w-full aspect-video">
+                            <!-- Enlace de SharePoint proveído embebido -->
+                            <video id="induction-video" class="w-full h-full object-cover" controls preload="auto" controlsList="nodownload">
+                                <source src="https://cshcl.sharepoint.com/sites/tsi85/TSI%20Carpetas/Videos/A0_1080p.mp4?ga=1" type="video/mp4">
+                                Tu navegador no soporta la reproducción de video.
+                            </video>
+                        </div>
+                        
+                        <div class="mt-4 p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded-r-md">
+                            <p class="text-sm text-yellow-800 flex items-start gap-2">
+                                <svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                Atención: Debe visualizar el video completamente. Si intenta adelantar la reproducción, el video volverá al punto donde quedó. El botón para continuar al cuestionario se habilitará al finalizar.
+                            </p>
+                        </div>
+
+                        <div class="mt-8 flex justify-end">
+                            <button id="btn-to-quiz" disabled class="bg-gray-300 cursor-not-allowed text-gray-500 font-bold py-3 px-6 rounded-lg transition-colors flex items-center gap-2">
+                                Ir al Cuestionario
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const video = document.getElementById('induction-video');
+            const btnToQuiz = document.getElementById('btn-to-quiz');
+
+            // Lógica Anti-Skip
+            video.addEventListener('timeupdate', function() {
+                if (!video.seeking) {
+                    if (video.currentTime > AppState.videoMaxTimeWatched) {
+                        AppState.videoMaxTimeWatched = video.currentTime;
+                    }
+                }
+            });
+
+            video.addEventListener('seeking', function() {
+                if (video.currentTime > AppState.videoMaxTimeWatched + 1 && !AppState.videoCompleted) {
+                    video.currentTime = AppState.videoMaxTimeWatched;
+                    showToast('No puede adelantar el video de seguridad.', 'error');
+                }
+            });
+
+            video.addEventListener('ended', function() {
+                AppState.videoCompleted = true;
+                btnToQuiz.disabled = false;
+                btnToQuiz.classList.remove('bg-gray-300', 'cursor-not-allowed', 'text-gray-500');
+                btnToQuiz.classList.add('bg-huachipato-red', 'hover:bg-red-700', 'text-white');
+                showToast('Video finalizado. Puede continuar.');
+            });
+
+            // Fallback por si el link de sharepoint falla (CORS o Auth) para propósitos de la demo
+            video.addEventListener('error', function() {
+                // Si falla la carga del video (ej. bloqueado por CORS de SharePoint), permitiremos avanzar tras 5 segundos para la demo
+                showToast('Error cargando video de SharePoint. Habilitando acceso en modo contingencia...', 'error');
+                setTimeout(() => {
+                    AppState.videoCompleted = true;
+                    btnToQuiz.disabled = false;
+                    btnToQuiz.classList.remove('bg-gray-300', 'cursor-not-allowed', 'text-gray-500');
+                    btnToQuiz.classList.add('bg-huachipato-red', 'hover:bg-red-700', 'text-white');
+                }, 5000);
+            });
+
+            btnToQuiz.addEventListener('click', function() {
+                if(AppState.videoCompleted) {
+                    renderQuiz();
+                }
+            });
+        }
+
+        function renderQuiz() {
+            const totalQuestions = quizData.length;
+            const q = quizData[AppState.currentQuestionIndex];
+            const progressPercentage = ((AppState.currentQuestionIndex + 1) / totalQuestions) * 100;
+            
+            // Generar opciones
+            let optionsHTML = '';
+            q.options.forEach((opt, idx) => {
+                const isSelected = AppState.answers[AppState.currentQuestionIndex] === idx;
+                optionsHTML += `
+                    <div class="relative">
+                        <input type="radio" name="q_option" id="opt_${idx}" value="${idx}" class="radio-custom sr-only" ${isSelected ? 'checked' : ''} onchange="handleAnswer(${idx})">
+                        <label for="opt_${idx}" class="flex items-center p-4 border-2 border-gray-200 rounded-xl cursor-pointer transition-all hover:bg-gray-50">
+                            <div class="radio-circle w-6 h-6 rounded-full border-2 border-gray-300 mr-4 flex items-center justify-center relative flex-shrink-0 transition-colors">
+                                <div class="w-3 h-3 bg-huachipato-blue rounded-full absolute transform scale-0 transition-transform duration-200"></div>
+                            </div>
+                            <span class="text-gray-700 font-medium">${opt}</span>
+                        </label>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div class="w-full max-w-3xl bg-white rounded-xl shadow-xl overflow-hidden fade-in">
+                    <!-- Progress Bar -->
+                    <div class="bg-gray-200 h-2 w-full">
+                        <div class="bg-huachipato-blue h-2 transition-all duration-300" style="width: ${progressPercentage}%"></div>
+                    </div>
+                    
+                    <div class="p-6 md:p-8">
+                        <div class="flex justify-between items-center mb-8">
+                            <span class="text-sm font-bold text-gray-400 tracking-wider uppercase">Pregunta ${AppState.currentQuestionIndex + 1} de ${totalQuestions}</span>
+                        </div>
+                        
+                        <h3 class="text-xl md:text-2xl font-bold text-huachipato-dark mb-6 leading-relaxed">${q.question}</h3>
+                        
+                        <div class="space-y-3 mb-8">
+                            ${optionsHTML}
+                        </div>
+                        
+                        <div class="flex justify-between items-center pt-6 border-t border-gray-100">
+                            <button onclick="prevQuestion()" class="${AppState.currentQuestionIndex === 0 ? 'invisible' : ''} text-gray-500 hover:text-huachipato-dark font-medium px-4 py-2 flex items-center gap-2 transition-colors">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                                Anterior
+                            </button>
+                            
+                            ${AppState.currentQuestionIndex === totalQuestions - 1 ? 
+                                `<button onclick="submitQuiz()" class="bg-huachipato-red hover:bg-red-700 text-white font-bold py-3 px-8 rounded-lg transition-colors flex items-center gap-2 shadow-md">
+                                    Enviar Resultados
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </button>` : 
+                                `<button onclick="nextQuestion()" class="bg-huachipato-blue hover:bg-huachipato-dark text-white font-bold py-3 px-8 rounded-lg transition-colors flex items-center gap-2 shadow-md">
+                                    Siguiente
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                </button>`
+                            }
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.handleAnswer = function(idx) {
+            AppState.answers[AppState.currentQuestionIndex] = idx;
+        };
+
+        window.nextQuestion = function() {
+            if (AppState.answers[AppState.currentQuestionIndex] === null) {
+                showToast('Por favor, seleccione una respuesta antes de continuar.', 'error');
+                return;
+            }
+            AppState.currentQuestionIndex++;
+            renderQuiz();
+        };
+
+        window.prevQuestion = function() {
+            if (AppState.currentQuestionIndex > 0) {
+                AppState.currentQuestionIndex--;
+                renderQuiz();
+            }
+        };
+
+        window.submitQuiz = function() {
+            if (AppState.answers[AppState.currentQuestionIndex] === null) {
+                showToast('Por favor, responda la última pregunta.', 'error');
+                return;
+            }
+
+            // Calcular puntaje
+            let score = 0;
+            quizData.forEach((q, idx) => {
+                if (AppState.answers[idx] === q.correctAnswer) {
+                    score += 10; // 10 puntos por pregunta
+                }
+            });
+            AppState.score = score;
+
+            // Guardar intento para la regla de 24h
+            saveAttempt({
+                rut: AppState.user.rut,
+                nombre: AppState.user.nombre,
+                score: score
+            });
+
+            // Procesar y enviar correo
+            processAndSendEmail();
+        };
+
+        function processAndSendEmail() {
+            // Mostrar estado de carga en la UI
+            container.innerHTML = `
+                <div class="text-center fade-in">
+                    <svg class="animate-spin h-12 w-12 text-huachipato-blue mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <h2 class="text-xl font-bold text-gray-700">Procesando y enviando resultados...</h2>
+                    <p class="text-sm text-gray-500 mt-2">Por favor, no cierre esta ventana.</p>
+                </div>
+            `;
+
+            const passed = AppState.score >= 80; // Aprobación con 80%
+
+            const templateParams = {
+                to_email: 'seguridad.ind@huachipato.cl', // Correo destino configurado
+                user_name: AppState.user.nombre,
+                user_rut: AppState.user.rut,
+                score: AppState.score,
+                status: passed ? 'APROBADO' : 'REPROBADO',
+                date: new Date().toLocaleString('es-CL')
+            };
+
+            // Intentar enviar vía EmailJS
+            if(EMAILJS_CONFIG.PUBLIC_KEY !== 'TU_PUBLIC_KEY') {
+                emailjs.send(EMAILJS_CONFIG.SERVICE_ID, EMAILJS_CONFIG.TEMPLATE_ID, templateParams)
+                    .then(function(response) {
+                        console.log('SUCCESS!', response.status, response.text);
+                        renderResults(passed);
+                    }, function(error) {
+                        console.error('FAILED...', error);
+                        // Mostrar resultados de igual forma en caso de error de red, 
+                        // pero notificar el fallo de envío de correo.
+                        showToast('Resultados guardados, pero hubo un problema al enviar el correo.', 'error');
+                        renderResults(passed);
+                    });
+            } else {
+                // Simulación para demostración si no hay credenciales configuradas
+                setTimeout(() => {
+                    console.log("Simulando envío de correo... (Falta configurar credenciales EmailJS)");
+                    console.table(templateParams);
+                    renderResults(passed);
+                }, 2000);
+            }
+        }
+
+        function renderResults(passed) {
+            const iconPassed = `<div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-green-100 mb-6">
+                                    <svg class="h-12 w-12 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                </div>`;
+            const iconFailed = `<div class="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-red-100 mb-6">
+                                    <svg class="h-12 w-12 text-huachipato-red" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </div>`;
+
+            container.innerHTML = `
+                <div class="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden fade-in text-center p-8 border-t-8 ${passed ? 'border-green-500' : 'border-huachipato-red'}">
+                    ${passed ? iconPassed : iconFailed}
+                    
+                    <h2 class="text-3xl font-extrabold text-gray-900 mb-2">${passed ? '¡Acreditación Exitosa!' : 'Acreditación Fallida'}</h2>
+                    <p class="text-lg text-gray-600 mb-6">Puntaje obtenido: <span class="font-bold text-black">${AppState.score}%</span></p>
+                    
+                    <div class="bg-gray-50 rounded-lg p-4 mb-8 text-left text-sm text-gray-700">
+                        <p class="mb-2"><span class="font-semibold">Nombre:</span> ${AppState.user.nombre}</p>
+                        <p class="mb-2"><span class="font-semibold">RUT:</span> ${AppState.user.rut}</p>
+                        <p><span class="font-semibold">Fecha:</span> ${new Date().toLocaleString('es-CL')}</p>
+                    </div>
+
+                    ${passed ? 
+                        `<p class="text-sm text-green-700 font-medium mb-6">Sus resultados han sido enviados al departamento de prevención de riesgos. Ya está autorizado para ingresar a planta.</p>` : 
+                        `<p class="text-sm text-red-600 font-medium mb-6">No ha alcanzado el puntaje mínimo (80%). Por medidas de seguridad, no está autorizado a ingresar a la planta en este momento.</p>
+                         <p class="text-xs text-gray-500 mb-6">Podrá reintentar la inducción después de 24 horas.</p>`
+                    }
+                    
+                    <button onclick="location.reload()" class="w-full ${passed ? 'bg-huachipato-blue hover:bg-huachipato-dark' : 'bg-gray-800 hover:bg-gray-900'} text-white font-bold py-3 px-4 rounded-lg transition-colors">
+                        Finalizar y Volver al Inicio
+                    </button>
+                </div>
+            `;
+        }
+
+        // Inicializar la aplicación
+        window.onload = () => {
+            renderLogin();
+        };
+    </script>
+</body>
+</html>
